@@ -19,7 +19,7 @@ export function ImageUploader({ userId, images, onChange, max = 8, className }: 
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const maxFileSize = 3 * 1024 * 1024;
+    const maxFileSize = 2 * 1024 * 1024;
     const remaining = max - images.length;
     if (remaining <= 0) {
       toast.error(`Maximum ${max} photos par annonce.`);
@@ -30,7 +30,7 @@ export function ImageUploader({ userId, images, onChange, max = 8, className }: 
     try {
       for (const file of Array.from(files).slice(0, remaining)) {
         if (file.size > maxFileSize) {
-          toast.error(`${file.name} dépasse la limite de 3 Mo par image et n’a pas été téléversée.`);
+          toast.error(`${file.name} dépasse la limite de 2 Mo par image et n’a pas été téléversée.`);
           continue;
         }
         const url = await uploadImage(file, userId);
@@ -92,7 +92,7 @@ export function ImageUploader({ userId, images, onChange, max = 8, className }: 
         onChange={(event) => void handleFiles(event.target.files)}
       />
       <p className="text-[11px] text-muted-foreground">
-        JPG, PNG ou WEBP · 3 Mo maximum par image · {images.length}/{max} photos
+        JPG, PNG ou WEBP · 2 Mo maximum par image · {images.length}/{max} photos
       </p>
     </div>
   );
