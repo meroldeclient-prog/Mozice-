@@ -165,7 +165,7 @@ function FieldError({ message }: { message?: string }) {
 
 function StepIndicator({ current }: { current: number }) {
   return (
-    <ol className="mt-6 flex items-center gap-2" aria-label="Étapes de l’inscription">
+    <ol className="mt-5 flex w-full items-center gap-1.5 sm:gap-2" aria-label="Étapes de l’inscription">
       {STEPS.map((item, index) => {
         const done = current > item.id;
         const active = current === item.id;
@@ -353,8 +353,8 @@ export default function RegisterPage() {
 
   if (confirmationEmail) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-        <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-card md:p-8">
+      <div className="flex min-h-screen min-h-[100svh] items-center justify-center overflow-x-hidden bg-background px-3 py-6 sm:px-4 sm:py-10">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-card sm:p-8">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-primary">
             <MailCheck className="h-6 w-6" aria-hidden="true" />
           </span>
@@ -380,7 +380,7 @@ export default function RegisterPage() {
   const checks = passwordChecks(form.password);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="relative flex min-h-screen min-h-[100svh] flex-col overflow-x-hidden bg-background md:flex-row">
       {/* Dark ink benefits panel — desktop only */}
       <aside
         className="hero-photo relative hidden overflow-hidden md:flex md:w-1/2 md:flex-col md:justify-between md:p-10"
@@ -423,23 +423,31 @@ export default function RegisterPage() {
       </aside>
 
       {/* Form panel */}
-      <main className="flex flex-1 flex-col justify-center bg-background px-4 py-10 md:px-10">
+      <main className="flex min-w-0 flex-1 flex-col justify-center bg-background px-4 py-6 sm:px-6 sm:py-8 md:px-8 md:py-10">
         <div className="mx-auto w-full max-w-md">
-          <Link to="/" className="mb-8 inline-flex items-center md:hidden">
-            <SiteLogo size="header" />
+          <Link to="/" className="mb-4 flex justify-center md:hidden">
+            <SiteLogo size="auth" />
           </Link>
 
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Inscription</p>
-          <h1 className="mt-2 text-balance font-heading text-2xl font-extrabold tracking-tight md:text-3xl">
-            Créer un compte professionnel
-          </h1>
-          <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
-            Trois étapes pour publier votre établissement et démarrer votre essai gratuit de 7 jours.
-          </p>
+          <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-6 md:p-7">
+            {trialDays > 0 ? (
+              <div className="mb-3 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-[11px] font-semibold text-primary md:hidden">
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Essai gratuit de {trialDays} jour{trialDays > 1 ? 's' : ''} · Sans carte bancaire
+              </div>
+            ) : null}
 
-          <StepIndicator current={step} />
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Inscription</p>
+            <h1 className="mt-2 text-balance font-heading text-xl font-extrabold tracking-tight sm:text-2xl md:text-3xl">
+              Créer un compte professionnel
+            </h1>
+            <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
+              Trois étapes pour publier votre établissement et démarrer votre essai gratuit de 7 jours.
+            </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+            <StepIndicator current={step} />
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4 sm:mt-6 sm:space-y-5" noValidate>
             {step === 1 ? (
               <>
                 <div className="grid gap-4 md:grid-cols-2">
@@ -792,12 +800,13 @@ export default function RegisterPage() {
             </div>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Déjà inscrit ?{' '}
-            <Link to="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Se connecter
-            </Link>
-          </p>
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm text-muted-foreground">
+              <span>Déjà inscrit ?</span>
+              <Link to="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+                Se connecter
+              </Link>
+            </p>
+          </section>
         </div>
       </main>
     </div>
