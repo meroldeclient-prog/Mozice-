@@ -85,32 +85,32 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-emerald-50 px-4 py-10 sm:px-6 sm:py-12">
+    <div className="relative flex min-h-screen min-h-[100svh] w-full flex-col items-center justify-center overflow-x-hidden bg-gradient-to-br from-slate-50 via-white to-emerald-50 px-3 py-3 sm:px-6 sm:py-6">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <span className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-sky-100/50 blur-3xl" />
         <span className="absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-emerald-100/60 blur-3xl" />
       </div>
 
       <div className="relative z-10 flex w-full max-w-[700px] flex-col items-center">
-        <Link to="/" className="mb-10 inline-flex items-center justify-center" aria-label="Retour à l’accueil Mozice">
+        <Link to="/" className="mb-4 inline-flex items-center justify-center sm:mb-7" aria-label="Retour à l’accueil Mozice">
           <SiteLogo size="login" />
         </Link>
 
-        <main className="w-full rounded-[28px] border border-white/80 bg-white/95 px-5 py-8 shadow-[0_24px_64px_-32px_rgba(15,23,42,0.24)] backdrop-blur sm:px-10 sm:py-10">
+        <main className="w-full rounded-2xl border border-white/80 bg-white/95 px-4 py-4 shadow-[0_20px_48px_-30px_rgba(15,23,42,0.24)] backdrop-blur sm:rounded-3xl sm:px-8 sm:py-7">
           <div className="mx-auto flex w-full max-w-xl flex-col">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-slate-100/90 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-slate-600">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-slate-100/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-600 sm:text-xs">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" />
               Espace professionnel
             </div>
 
-            <h1 className="mt-5 text-center font-heading text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
+            <h1 className="mt-3 text-center font-heading text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl md:text-3xl">
               Connexion
             </h1>
-            <p className="mx-auto mt-3 max-w-lg text-center text-sm leading-relaxed text-slate-500">
+            <p className="mx-auto mt-2 max-w-lg text-center text-sm leading-relaxed text-slate-500">
               Accédez à votre tableau de bord pour gérer vos annonces et vos clients.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4 sm:mt-6" noValidate>
               {error ? (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" aria-hidden="true" />
@@ -118,7 +118,7 @@ export default function LoginPage() {
                 </Alert>
               ) : null}
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="login-email" className="text-sm font-medium text-slate-900">
                   Adresse e-mail <span aria-hidden="true">*</span>
                 </Label>
@@ -135,7 +135,7 @@ export default function LoginPage() {
                     placeholder="vous@etablissement.com"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="min-h-11 rounded-md border-slate-300 bg-white pl-10 pr-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+                    className="min-h-10 rounded-md border-slate-300 bg-white pl-10 pr-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                     disabled={submitting}
                     aria-invalid={Boolean(error)}
                     required
@@ -143,7 +143,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <Label htmlFor="login-password" className="text-sm font-medium text-slate-900">
                     Mot de passe
@@ -167,7 +167,7 @@ export default function LoginPage() {
                     placeholder="Votre mot de passe"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="min-h-11 rounded-md border-slate-300 bg-white pl-10 pr-10 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+                    className="min-h-10 rounded-md border-slate-300 bg-white pl-10 pr-10 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                     disabled={submitting}
                     required
                   />
@@ -187,7 +187,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="min-h-11 w-full" disabled={submitting}>
+              <Button type="submit" className="min-h-10 w-full" disabled={submitting}>
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -202,7 +202,7 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-500">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] text-slate-500 sm:text-xs">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                 Connexion sécurisée
@@ -219,9 +219,9 @@ export default function LoginPage() {
           </div>
         </main>
 
-        <p className="mt-7 text-center text-sm text-slate-600">
-          Pas encore de compte ?{' '}
-          <Link to="/register" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm text-slate-600">
+          <span>Pas encore de compte ?</span>
+          <Link to="/register" className="font-semibold text-emerald-700 underline-offset-4 hover:underline">
             Inscription professionnelle
           </Link>
         </p>

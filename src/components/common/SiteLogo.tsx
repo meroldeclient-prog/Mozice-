@@ -7,7 +7,7 @@ const SIZE_CLASSES: Record<SiteLogoSize, string> = {
   auth: 'w-32',
   footer: 'w-36',
   sidebar: 'w-[108px]',
-  login: 'w-56 sm:w-60',
+  login: 'w-36 sm:w-48',
 };
 
 export function SiteLogo({ size = 'header', className }: { size?: SiteLogoSize; className?: string }) {
