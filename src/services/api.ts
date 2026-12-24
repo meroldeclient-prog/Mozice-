@@ -469,16 +469,17 @@ export async function createDish(payload: {
   description?: string;
   price: number;
   imageUrl?: string;
-}): Promise<void> {
-  const { error } = await supabase.from('restaurant_dishes').insert({
+}): Promise<string> {
+  const { data, error } = await supabase.from('restaurant_dishes').insert({
     listing_id: payload.listingId,
     category: payload.category,
     name: payload.name,
     description: payload.description ?? null,
     price: payload.price,
     image_url: payload.imageUrl ?? null,
-  });
+  }).select('id').single();
   if (error) throw error;
+  return data.id;
 }
 
 export async function updateDish(id: string, patch: Partial<Dish>): Promise<void> {

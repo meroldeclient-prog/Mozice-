@@ -38,8 +38,8 @@ import {
   updateDish,
   updateListing,
 } from '@/services/api';
-import type { AccountType, Business, Dish, Listing } from '@/types/types';
 import { removeListingVideo, uploadListingVideo } from '@/services/videoStorage';
+import type { AccountType, Business, Dish, Listing } from '@/types/types';
 
 interface FormState {
   title: string;
@@ -75,6 +75,20 @@ interface FormState {
   withDriver: boolean;
   driverPrice: string;
   isActive: boolean;
+}
+
+type DraftStatus = 'saved' | 'offline' | 'syncing' | 'synced' | 'error';
+
+interface LocalListingDraft {
+  form: FormState;
+  images: string[];
+  dishDrafts: DishDraft[];
+  removedDishIds: string[];
+  videoUrl: string;
+  pathname: string;
+  step: 'details';
+  timestamp: number;
+  serverId: string | null;
 }
 
 interface DishDraft {
@@ -246,15 +260,26 @@ export default function ProListingFormPage() {
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>('saved');
+  const [draftError, setDraftError] = useState('');
   const videoInputRef = useRef<HTMLInputElement>(null);
   const videoUploadBusyRef = useRef(false);
   const originalVideoUrlRef = useRef('');
+  const listingIdRef = useRef<string | null>(id ?? null);
+  const dirtyRef = useRef(false);
+  const draftRevisionRef = useRef(0);
+  const restoredRef = useRef(false);
+  const saveLockRef = useRef(false);
+  const syncDraftRef = useRef<(() => Promise<void>) | null>(null);
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dishDialogOpen, setDishDialogOpen] = useState(false);
   const [dishIndex, setDishIndex] = useState<number | null>(null);
   const [dishForm, setDishForm] = useState<DishDraft>(EMPTY_DISH);
   const [dishError, setDishError] = useState<string | null>(null);
+
+  const draftKey = user?.id ? `mozice:listing-draft:${user.id}:${id ?? 'new'}` : '';
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -271,27 +296,51 @@ export default function ProListingFormPage() {
           setNotFound(true);
           return;
         }
-        setForm(fromListing(listing));
+        listingIdRef.current = listing.id;
+        const serverUpdatedAt = Date.parse(String(listing.updated_at ?? listing.created_at ?? '')) || 0;
+        let localDraft: LocalListingDraft | null = null;
+        try {
+          const raw = localStorage.getItem(`mozice:listing-draft:${user.id}:${id}`);
+          if (raw) localDraft = JSON.parse(raw) as LocalListingDraft;
+        } catch { /* Ignore malformed or unavailable local storage. */ }
+        setForm(localDraft && localDraft.timestamp > serverUpdatedAt ? localDraft.form : fromListing(listing));
+        if (localDraft && localDraft.timestamp > serverUpdatedAt) {
+          setImages(localDraft.images ?? []);
+          setDishDrafts(localDraft.dishDrafts ?? []);
+          setRemovedDishIds(localDraft.removedDishIds ?? []);
+          listingIdRef.current = localDraft.serverId ?? listing.id;
+          dirtyRef.current = true;
+          setDraftStatus('saved');
+        }
         originalVideoUrlRef.current = listing.video_url ?? '';
         const [imageRows, dishRows] = await Promise.all([
           fetchListingImages(id),
           listing.category === 'restaurant' ? fetchDishes(id) : Promise.resolve<Dish[]>([]),
         ]);
-        setImages((Array.isArray(imageRows) ? imageRows : []).map((image) => image.url));
-        setDishDrafts(
-          (Array.isArray(dishRows) ? dishRows : []).map((dish) => ({
+        const serverImages = (Array.isArray(imageRows) ? imageRows : []).map((image) => image.url);
+        const serverDishes = (Array.isArray(dishRows) ? dishRows : []).map((dish) => ({
             id: dish.id,
             name: dish.name,
             category: dish.category,
             description: dish.description ?? '',
             price: String(dish.price ?? ''),
             imageUrl: dish.image_url ?? '',
-          })),
-        );
+          }));
+        if (!localDraft || localDraft.timestamp <= serverUpdatedAt) {
+          setImages(serverImages);
+          setDishDrafts(serverDishes);
+          setRemovedDishIds([]);
+        }
       } else {
+        listingIdRef.current = null;
+        let localDraft: LocalListingDraft | null = null;
+        try {
+          const raw = localStorage.getItem(`mozice:listing-draft:${user.id}:new`);
+          if (raw) localDraft = JSON.parse(raw) as LocalListingDraft;
+        } catch { /* Ignore malformed or unavailable local storage. */ }
         originalVideoUrlRef.current = '';
         const category = biz?.account_type ?? profile?.account_type ?? 'hotel';
-        setForm({
+        const initialForm = {
           ...EMPTY_FORM,
           category,
           phone: biz?.phone ?? profile?.phone ?? '',
@@ -303,7 +352,16 @@ export default function ProListingFormPage() {
           latitude: biz?.latitude === null || biz?.latitude === undefined ? '' : String(biz.latitude),
           longitude: biz?.longitude === null || biz?.longitude === undefined ? '' : String(biz.longitude),
           openingHours: biz?.opening_hours ?? '',
-        });
+        };
+        setForm(localDraft?.form ? { ...initialForm, ...localDraft.form } : initialForm);
+        if (localDraft) {
+          setImages(localDraft.images ?? []);
+          setDishDrafts(localDraft.dishDrafts ?? []);
+          setRemovedDishIds(localDraft.removedDishIds ?? []);
+          listingIdRef.current = localDraft.serverId;
+          dirtyRef.current = true;
+          setDraftStatus('saved');
+        }
       }
     } catch (err) {
       toast.error(`Chargement impossible : ${(err as Error).message}`);
@@ -313,8 +371,11 @@ export default function ProListingFormPage() {
   }, [user, id, profile?.account_type, profile?.phone, profile?.city]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    restoredRef.current = false;
+    dirtyRef.current = false;
+    listingIdRef.current = id ?? null;
+    void load().finally(() => { restoredRef.current = true; });
+  }, [load, id]);
 
   useEffect(() => {
     let active = true;
@@ -337,17 +398,15 @@ export default function ProListingFormPage() {
   }, [form.city]);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    dirtyRef.current = true;
+    draftRevisionRef.current += 1;
     setForm((current) => ({ ...current, [key]: value }));
   };
 
   const selectVideo = (file: File | undefined) => {
     if (!file) return;
-    const allowedTypes = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
-    const extension = file.name.split('.').pop()?.toLowerCase();
-    const fallbackTypes: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
-    const mimeType = file.type || (extension ? fallbackTypes[extension] : undefined);
-    if (!mimeType || !allowedTypes.has(mimeType)) {
-      setVideoError('Format non pris en charge. Choisissez une vidéo MP4, WebM ou MOV.');
+    if (file.type && !file.type.toLowerCase().startsWith('video/')) {
+      setVideoError('Fichier non reconnu comme une vidéo. Choisissez un fichier vidéo depuis la galerie.');
       return;
     }
     if (file.size > 50 * 1024 * 1024) {
@@ -367,6 +426,8 @@ export default function ProListingFormPage() {
     setVideoError(null);
     try {
       const url = await uploadListingVideo(videoFile, user.id);
+      dirtyRef.current = true;
+      draftRevisionRef.current += 1;
       setForm((current) => ({ ...current, videoUrl: url }));
       setVideoFile(null);
       setVideoConfirmed(false);
@@ -384,6 +445,7 @@ export default function ProListingFormPage() {
     const onOnline = () => {
       setIsOnline(true);
       if (videoConfirmed) void uploadConfirmedVideo();
+      if (dirtyRef.current) void syncDraftRef.current?.();
     };
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
@@ -400,6 +462,8 @@ export default function ProListingFormPage() {
   }, [videoPreviewUrl]);
 
   const toggleIn = (key: 'amenities' | 'services', option: string) => {
+    dirtyRef.current = true;
+    draftRevisionRef.current += 1;
     setForm((current) => {
       const list = current[key];
       return {
@@ -442,6 +506,10 @@ export default function ProListingFormPage() {
   };
 
   const saveDishDraft = () => {
+    if (saveLockRef.current) {
+      toast.info('Attendez la fin de la synchronisation avant de modifier les plats.');
+      return;
+    }
     if (!dishForm.name.trim()) {
       setDishError('Le nom du plat est obligatoire.');
       return;
@@ -450,6 +518,8 @@ export default function ProListingFormPage() {
       setDishError('Indiquez un prix valide.');
       return;
     }
+    dirtyRef.current = true;
+    draftRevisionRef.current += 1;
     setDishDrafts((current) => {
       if (dishIndex === null) return [...current, dishForm];
       return current.map((dish, index) => (index === dishIndex ? dishForm : dish));
@@ -458,10 +528,118 @@ export default function ProListingFormPage() {
   };
 
   const removeDishDraft = (index: number) => {
+    if (saveLockRef.current) {
+      toast.info('Attendez la fin de la synchronisation avant de modifier les plats.');
+      return;
+    }
+    dirtyRef.current = true;
+    draftRevisionRef.current += 1;
     const target = dishDrafts[index];
     if (target?.id) setRemovedDishIds((current) => [...current, target.id as string]);
     setDishDrafts((current) => current.filter((_, position) => position !== index));
   };
+
+  const buildPayload = useCallback((status: 'draft' | 'pending') => {
+    const driverLine = isCarRental && form.withDriver && form.driverPrice.trim()
+      ? `Supplément chauffeur : ${form.driverPrice.trim()} ${form.currency} / jour` : '';
+    const conditions = [form.conditions.trim(), driverLine].filter(Boolean).join('\n');
+    return {
+      business_id: business?.id ?? '', owner_id: user?.id ?? '', title: form.title.trim(), category: form.category,
+      description: form.description.trim(), video_url: form.videoUrl.trim() || null, city: form.city || null,
+      district: form.district || null, street: form.street.trim() || null, address: form.address.trim() || null,
+      phone: form.phone.trim() || null, whatsapp: form.whatsapp.trim() || null, latitude: toNumber(form.latitude),
+      longitude: toNumber(form.longitude), price_hour: toNumber(form.priceHour), price_day: toNumber(form.priceDay),
+      price_night: toNumber(form.priceNight), price_week: toNumber(form.priceWeek), price_month: toNumber(form.priceMonth),
+      price_sejour: toNumber(form.priceSejour), currency: form.currency,
+      bedrooms: isLodging ? toInt(form.bedrooms) : null, bathrooms: isLodging ? toInt(form.bathrooms) : null,
+      seats: isRestaurant || isCarRental ? toInt(form.seats) : null,
+      amenities: isLodging ? form.amenities : [], services: isLodging ? form.services : [], conditions: conditions || null,
+      opening_hours: isRestaurant ? form.openingHours.trim() || null : null,
+      vehicle_brand: isCarRental ? form.vehicleBrand.trim() || null : null,
+      vehicle_model: isCarRental ? form.vehicleModel.trim() || null : null,
+      vehicle_year: isCarRental ? toInt(form.vehicleYear) : null, transmission: isCarRental ? form.transmission || null : null,
+      with_driver: isCarRental ? form.withDriver : null, status,
+    };
+  }, [business?.id, user?.id, form, isCarRental, isLodging, isRestaurant]);
+
+  const syncDraft = useCallback(async () => {
+    if (!user || !business || !navigator.onLine || !dirtyRef.current || saveLockRef.current) return;
+    saveLockRef.current = true;
+    const revisionAtStart = draftRevisionRef.current;
+    setDraftStatus('syncing');
+    setDraftError('');
+    try {
+      let listingId = listingIdRef.current;
+      if (listingId) await updateListing(listingId, buildPayload('draft'));
+      else {
+        listingId = await createListing(buildPayload('draft'));
+        listingIdRef.current = listingId;
+        try {
+          const raw = localStorage.getItem(draftKey);
+          const savedDraft = raw ? JSON.parse(raw) as LocalListingDraft : null;
+          localStorage.setItem(draftKey, JSON.stringify({
+            ...(savedDraft ?? { form, images, dishDrafts, removedDishIds, videoUrl: form.videoUrl,
+              pathname: window.location.pathname, step: 'details' as const, timestamp: Date.now() }),
+            serverId: listingId,
+          }));
+        } catch { /* The in-memory id still prevents duplicate creates during this session. */ }
+      }
+      await replaceListingImages(listingId, images);
+      for (const removedId of removedDishIds) await deleteDish(removedId);
+      const syncedDishDrafts = [...dishDrafts];
+      for (const [index, draft] of dishDrafts.entries()) {
+        if (!draft.name.trim()) continue;
+        const dishPayload = { category: draft.category.trim() || 'Plats', name: draft.name.trim(), description: draft.description.trim() || null, price: toNumber(draft.price) ?? 0, image_url: draft.imageUrl || null };
+        if (draft.id) await updateDish(draft.id, dishPayload);
+        else {
+          const dishId = await createDish({ listingId, category: dishPayload.category, name: dishPayload.name, description: dishPayload.description ?? undefined, price: dishPayload.price, imageUrl: dishPayload.image_url ?? undefined });
+          syncedDishDrafts[index] = { ...draft, id: dishId };
+          setDishDrafts((current) => current.map((dish, currentIndex) =>
+            currentIndex === index ? { ...dish, id: dish.id ?? dishId } : dish,
+          ));
+          try {
+            const raw = localStorage.getItem(draftKey);
+            const savedDraft = raw ? JSON.parse(raw) as LocalListingDraft : null;
+            localStorage.setItem(draftKey, JSON.stringify({
+              ...(savedDraft ?? { form, images, removedDishIds, videoUrl: form.videoUrl,
+                pathname: window.location.pathname, step: 'details' as const, timestamp: Date.now() }),
+              dishDrafts: syncedDishDrafts,
+              serverId: listingId,
+            }));
+          } catch { /* A later autosave will persist the dish ID if storage is unavailable. */ }
+        }
+      }
+      if (syncedDishDrafts.some((dish, index) => dish.id !== dishDrafts[index]?.id)) {
+        setDishDrafts((current) => current.map((dish, index) => ({ ...dish, id: dish.id ?? syncedDishDrafts[index]?.id })));
+      }
+      dirtyRef.current = draftRevisionRef.current !== revisionAtStart;
+      if (!dirtyRef.current) setRemovedDishIds([]);
+      setDraftStatus(dirtyRef.current ? 'saved' : 'synced');
+      if (!dirtyRef.current) {
+        const syncedDraft: LocalListingDraft = { form, images, dishDrafts: syncedDishDrafts, removedDishIds: [],
+          videoUrl: form.videoUrl, pathname: window.location.pathname, step: 'details', timestamp: Date.now(), serverId: listingId };
+        try { localStorage.setItem(draftKey, JSON.stringify(syncedDraft)); } catch { /* Keep the in-memory state if storage is unavailable. */ }
+      }
+    } catch (error) {
+      setDraftError((error as Error).message);
+      setDraftStatus('error');
+    } finally { saveLockRef.current = false; }
+  }, [user, business, buildPayload, draftKey, images, removedDishIds, dishDrafts]);
+
+  syncDraftRef.current = syncDraft;
+
+  useEffect(() => {
+    if (!user || !restoredRef.current || !dirtyRef.current) return;
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(() => {
+      const localDraft: LocalListingDraft = { form, images, dishDrafts, removedDishIds, videoUrl: form.videoUrl,
+        pathname: window.location.pathname, step: 'details', timestamp: Date.now(), serverId: listingIdRef.current };
+      try { localStorage.setItem(draftKey, JSON.stringify(localDraft)); setDraftStatus(navigator.onLine ? 'saved' : 'offline'); }
+      catch (error) { setDraftError((error as Error).message); setDraftStatus('error'); }
+      if (navigator.onLine) void syncDraft();
+    }, 350);
+    return () => { if (draftTimerRef.current) clearTimeout(draftTimerRef.current); };
+  }, [user, form, images, dishDrafts, removedDishIds, draftKey, syncDraft]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -483,57 +661,22 @@ export default function ProListingFormPage() {
       toast.error('Complétez d’abord votre profil professionnel avant de publier une annonce.');
       return;
     }
+    if (saveLockRef.current) {
+      toast.info('Une synchronisation du brouillon est en cours. Réessayez dans un instant.');
+      return;
+    }
 
+    saveLockRef.current = true;
     setSaving(true);
     try {
-      const driverLine =
-        isCarRental && form.withDriver && form.driverPrice.trim()
-          ? `Supplément chauffeur : ${form.driverPrice.trim()} ${form.currency} / jour`
-          : '';
-      const conditions = [form.conditions.trim(), driverLine].filter(Boolean).join('\n');
+      const payload = buildPayload(form.isActive ? 'pending' : 'draft');
 
-      const payload = {
-        business_id: business.id,
-        owner_id: user.id,
-        title: form.title.trim(),
-        category: form.category,
-        description: form.description.trim(),
-        video_url: form.videoUrl.trim() || null,
-        city: form.city || null,
-        district: form.district || null,
-        street: form.street.trim() || null,
-        address: form.address.trim() || null,
-        phone: form.phone.trim() || null,
-        whatsapp: form.whatsapp.trim() || null,
-        latitude: toNumber(form.latitude),
-        longitude: toNumber(form.longitude),
-        price_hour: toNumber(form.priceHour),
-        price_day: toNumber(form.priceDay),
-        price_night: toNumber(form.priceNight),
-        price_week: toNumber(form.priceWeek),
-        price_month: toNumber(form.priceMonth),
-        price_sejour: toNumber(form.priceSejour),
-        currency: form.currency,
-        bedrooms: isLodging ? toInt(form.bedrooms) : null,
-        bathrooms: isLodging ? toInt(form.bathrooms) : null,
-        seats: isRestaurant || isCarRental ? toInt(form.seats) : null,
-        amenities: isLodging ? form.amenities : [],
-        services: isLodging ? form.services : [],
-        conditions: conditions || null,
-        opening_hours: isRestaurant ? form.openingHours.trim() || null : null,
-        vehicle_brand: isCarRental ? form.vehicleBrand.trim() || null : null,
-        vehicle_model: isCarRental ? form.vehicleModel.trim() || null : null,
-        vehicle_year: isCarRental ? toInt(form.vehicleYear) : null,
-        transmission: isCarRental ? form.transmission || null : null,
-        with_driver: isCarRental ? form.withDriver : null,
-        status: form.isActive ? 'pending' : 'draft',
-      };
-
-      let listingId = id ?? '';
-      if (id) {
-        await updateListing(id, payload);
+      let listingId = listingIdRef.current ?? id ?? '';
+      if (listingId) {
+        await updateListing(listingId, payload);
       } else {
         listingId = await createListing(payload);
+        listingIdRef.current = listingId;
       }
 
       await replaceListingImages(listingId, images);
@@ -541,7 +684,8 @@ export default function ProListingFormPage() {
       for (const removedId of removedDishIds) {
         await deleteDish(removedId);
       }
-      for (const draft of dishDrafts) {
+      const submittedDishDrafts = [...dishDrafts];
+      for (const [index, draft] of dishDrafts.entries()) {
         if (!draft.name.trim()) continue;
         const dishPayload = {
           category: draft.category.trim() || 'Plats',
@@ -553,7 +697,7 @@ export default function ProListingFormPage() {
         if (draft.id) {
           await updateDish(draft.id, dishPayload);
         } else {
-          await createDish({
+          const dishId = await createDish({
             listingId,
             category: dishPayload.category,
             name: dishPayload.name,
@@ -561,19 +705,37 @@ export default function ProListingFormPage() {
             price: dishPayload.price,
             imageUrl: dishPayload.image_url ?? undefined,
           });
+          submittedDishDrafts[index] = { ...draft, id: dishId };
+          setDishDrafts((current) => current.map((dish, currentIndex) =>
+            currentIndex === index ? { ...dish, id: dish.id ?? dishId } : dish,
+          ));
+          try {
+            const raw = localStorage.getItem(draftKey);
+            const savedDraft = raw ? JSON.parse(raw) as LocalListingDraft : null;
+            localStorage.setItem(draftKey, JSON.stringify({
+              ...(savedDraft ?? { form, images, removedDishIds, videoUrl: form.videoUrl,
+                pathname: window.location.pathname, step: 'details' as const, timestamp: Date.now() }),
+              dishDrafts: submittedDishDrafts,
+              serverId: listingId,
+            }));
+          } catch { /* A later autosave will persist the dish ID if storage is unavailable. */ }
         }
       }
+      setDishDrafts(submittedDishDrafts);
 
       if (originalVideoUrlRef.current && originalVideoUrlRef.current !== form.videoUrl) {
         await removeListingVideo(originalVideoUrlRef.current);
       }
       originalVideoUrlRef.current = form.videoUrl;
 
+      try { localStorage.removeItem(draftKey); } catch { /* Ignore storage failures. */ }
+      dirtyRef.current = false;
       toast.success(form.isActive ? 'Annonce soumise à validation.' : 'Annonce enregistrée en brouillon.');
       navigate('/pro/listings');
     } catch (err) {
       toast.error(`Enregistrement impossible : ${(err as Error).message}`);
     } finally {
+      saveLockRef.current = false;
       setSaving(false);
     }
   };
@@ -647,6 +809,7 @@ export default function ProListingFormPage() {
         </div>
       )}
 
+      <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{draftStatus === 'offline' ? 'Brouillon enregistré localement ; en attente hors ligne.' : draftStatus === 'syncing' ? 'Synchronisation du brouillon…' : draftStatus === 'synced' ? 'Brouillon synchronisé.' : draftStatus === 'error' ? `Erreur de synchronisation : ${draftError}` : 'Modifications enregistrées localement.'}</p>
       <form id="pro-listing-form" onSubmit={handleSubmit} className="space-y-4">
         <Card className="border-border shadow-card">
           <CardHeader className="pb-3">
@@ -712,7 +875,7 @@ export default function ProListingFormPage() {
             <CardTitle className="text-base">Photos</CardTitle>
           </CardHeader>
           <CardContent>
-            <ImageUploader userId={user?.id ?? ''} images={images} onChange={setImages} max={8} />
+            <ImageUploader userId={user?.id ?? ''} images={images} onChange={(next) => { dirtyRef.current = true; draftRevisionRef.current += 1; setImages(next); }} max={8} />
             <p className="mt-2 text-[11px] text-pretty text-muted-foreground">
               La première photo sert de photo de couverture dans les résultats de recherche.
             </p>
@@ -725,13 +888,13 @@ export default function ProListingFormPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-pretty text-muted-foreground">
-              Choisissez une vidéo dans la galerie de votre téléphone. Formats MP4, WebM ou MOV · 50 Mio maximum.
+              Choisissez une vidéo dans la galerie de votre téléphone, quel que soit son format vidéo · 50 Mio maximum.
               Prévisualisez-la avant de confirmer son envoi ; une connexion est nécessaire pour la synchroniser.
             </p>
             <input
               ref={videoInputRef}
               type="file"
-              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+              accept="video/*"
               className="hidden"
               onChange={(event) => {
                 selectVideo(event.target.files?.[0]);
@@ -1358,7 +1521,7 @@ export default function ProListingFormPage() {
               <ImageUploader
                 userId={user?.id ?? ''}
                 images={dishForm.imageUrl ? [dishForm.imageUrl] : []}
-                onChange={(next) => setDishForm((current) => ({ ...current, imageUrl: next[0] ?? '' }))}
+                onChange={(next) => { dirtyRef.current = true; draftRevisionRef.current += 1; setDishForm((current) => ({ ...current, imageUrl: next[0] ?? '' })); }}
                 max={1}
               />
             </div>
