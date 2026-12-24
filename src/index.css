@@ -1,0 +1,322 @@
+/* stylelint-disable */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Mozice design system — all colors are HSL. */
+
+@layer base {
+  :root {
+    --radius: 0.625rem;
+
+    --background: 210 29% 97%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 160 84% 34%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 160 84% 27%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 210 31% 95%;
+    --muted-foreground: 215 20% 45%;
+
+    --accent: 222 47% 11%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 60% 36%;
+    --warning: 32 95% 44%;
+    --info: 217 91% 55%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 160 84% 34%;
+
+    --chart-1: 160 84% 34%;
+    --chart-2: 199 89% 48%;
+    --chart-3: 262 83% 58%;
+    --chart-4: 32 95% 55%;
+    --chart-5: 340 82% 55%;
+
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 160 84% 34%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 40% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 222 35% 20%;
+    --sidebar-ring: 160 84% 34%;
+
+    --shadow-card: 0 1px 2px 0 hsl(222 47% 11% / 0.04), 0 1px 3px 0 hsl(222 47% 11% / 0.06);
+    --shadow-hover: 0 8px 24px -8px hsl(222 47% 11% / 0.16), 0 2px 6px -2px hsl(222 47% 11% / 0.08);
+  }
+
+  .dark {
+    --background: 222 47% 8%;
+    --foreground: 210 40% 96%;
+
+    --card: 222 44% 11%;
+    --card-foreground: 210 40% 96%;
+
+    --popover: 222 44% 11%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 160 70% 42%;
+    --primary-foreground: 222 47% 8%;
+
+    --secondary: 160 60% 30%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 222 35% 16%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 222 35% 16%;
+    --accent-foreground: 210 40% 96%;
+
+    --destructive: 0 62% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 55% 45%;
+    --warning: 32 90% 55%;
+    --info: 217 85% 62%;
+
+    --border: 222 32% 20%;
+    --input: 222 32% 20%;
+    --ring: 160 70% 42%;
+
+    --chart-1: 160 70% 42%;
+    --chart-2: 199 80% 55%;
+    --chart-3: 262 75% 65%;
+    --chart-4: 32 90% 60%;
+    --chart-5: 340 75% 62%;
+
+    --sidebar-background: 222 47% 9%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 160 70% 42%;
+    --sidebar-primary-foreground: 222 47% 8%;
+    --sidebar-accent: 222 40% 16%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 222 35% 18%;
+    --sidebar-ring: 160 70% 42%;
+
+    --shadow-card: 0 1px 2px 0 hsl(0 0% 0% / 0.3);
+    --shadow-hover: 0 8px 24px -8px hsl(0 0% 0% / 0.5);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 9999px;
+  }
+}
+
+@layer components {
+  /* Signature: 3px primary rule on top of catalogue cards */
+  .card-rule {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-rule::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background-color: hsl(var(--primary));
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .card-rule:hover::before,
+  .card-rule[data-active='true']::before {
+    opacity: 1;
+  }
+
+  .ink-panel {
+    background-color: hsl(var(--sidebar-background));
+    color: hsl(var(--sidebar-foreground));
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-mesh {
+    background-image:
+      radial-gradient(60% 80% at 15% 0%, hsl(160 84% 34% / 0.28) 0%, transparent 60%),
+      radial-gradient(50% 70% at 85% 10%, hsl(199 89% 48% / 0.18) 0%, transparent 65%),
+      linear-gradient(180deg, hsl(222 47% 11%) 0%, hsl(222 47% 14%) 100%);
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, hsl(0 0% 100% / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(0 0% 100% / 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+}
+
+@layer components {
+  /* Soft 3D icon system — layered gradients, inner highlight, soft drop shadow */
+  .soft3d {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 30%;
+    background-image: linear-gradient(145deg, var(--soft-from), var(--soft-to));
+    box-shadow:
+      inset 0 1px 1px hsl(0 0% 100% / 0.6),
+      inset 0 -2px 5px hsl(0 0% 0% / 0.14),
+      0 8px 16px -8px var(--soft-shadow),
+      0 2px 4px -2px hsl(0 0% 0% / 0.16);
+    color: var(--soft-ink);
+  }
+
+  .soft3d::after {
+    content: '';
+    position: absolute;
+    inset: 7% 9% 56% 9%;
+    border-radius: 9999px;
+    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.55), hsl(0 0% 100% / 0));
+    pointer-events: none;
+  }
+
+  .soft3d--primary {
+    --soft-from: #4ade80;
+    --soft-to: #0e9f6e;
+    --soft-ink: #053b2a;
+    --soft-shadow: hsl(160 84% 30% / 0.55);
+  }
+
+  .soft3d--ink {
+    --soft-from: #64748b;
+    --soft-to: #0f172a;
+    --soft-ink: #e2e8f0;
+    --soft-shadow: hsl(222 47% 11% / 0.55);
+  }
+
+  .soft3d--amber {
+    --soft-from: #fde68a;
+    --soft-to: #f59e0b;
+    --soft-ink: #78350f;
+    --soft-shadow: hsl(38 92% 45% / 0.5);
+  }
+
+  .soft3d--sky {
+    --soft-from: #bae6fd;
+    --soft-to: #0ea5e9;
+    --soft-ink: #0c4a6e;
+    --soft-shadow: hsl(199 89% 42% / 0.5);
+  }
+
+  .soft3d--rose {
+    --soft-from: #fecdd3;
+    --soft-to: #f43f5e;
+    --soft-ink: #881337;
+    --soft-shadow: hsl(347 77% 50% / 0.45);
+  }
+
+  .soft3d--violet {
+    --soft-from: #ddd6fe;
+    --soft-to: #8b5cf6;
+    --soft-ink: #4c1d95;
+    --soft-shadow: hsl(258 90% 60% / 0.45);
+  }
+
+  .dark .soft3d {
+    box-shadow:
+      inset 0 1px 1px hsl(0 0% 100% / 0.28),
+      inset 0 -2px 5px hsl(0 0% 0% / 0.35),
+      0 6px 14px -8px var(--soft-shadow);
+  }
+
+  .dark .soft3d::after {
+    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.22), hsl(0 0% 100% / 0));
+  }
+
+  /* Header photo backdrop with readable overlay */
+  .hero-photo {
+    position: relative;
+    background-color: hsl(var(--sidebar-background));
+    background-image: var(--hero-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .hero-photo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(180deg, hsl(222 47% 8% / 0.82) 0%, hsl(222 47% 10% / 0.72) 45%, hsl(222 47% 11% / 0.92) 100%),
+      radial-gradient(70% 90% at 12% 0%, hsl(160 84% 34% / 0.35) 0%, transparent 62%);
+    pointer-events: none;
+  }
+
+  .hero-photo > * {
+    position: relative;
+  }
+
+  .snap-feed {
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .snap-feed::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snap-item {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}

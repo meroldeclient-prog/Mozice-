@@ -1,0 +1,6 @@
+project_id = "ojpxcimgedexywisuuoy"
+
+[storage.buckets.images]
+public = true
+file_size_limit = "1MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
