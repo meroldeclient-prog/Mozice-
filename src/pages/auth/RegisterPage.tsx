@@ -65,6 +65,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 const AUTH_IMAGE = 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=1400&q=80';
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 const PHONE_RE = /^\+?[0-9\s().-]{6,20}$/;
+const REGISTER_THEME_STYLE = {
+  '--primary': '160 84% 26%',
+  '--ring': '160 84% 26%',
+  '--input': '0 0% 55%',
+  '--destructive': '0 72% 42%',
+} as React.CSSProperties;
 
 interface RegisterForm {
   firstName: string;
@@ -158,9 +164,13 @@ function validateStep(step: number, form: RegisterForm): Record<string, string> 
   return errors;
 }
 
-function FieldError({ message }: { message?: string }) {
+function FieldError({ message, id }: { message?: string; id: string }) {
   if (!message) return null;
-  return <p className="text-xs font-medium text-destructive">{message}</p>;
+  return (
+    <p id={id} className="text-xs font-medium text-destructive">
+      {message}
+    </p>
+  );
 }
 
 function StepIndicator({ current }: { current: number }) {
@@ -354,7 +364,10 @@ export default function RegisterPage() {
   if (confirmationEmail) {
     return (
       <div className="flex min-h-screen min-h-[100svh] items-center justify-center overflow-x-hidden bg-background px-3 py-6 sm:px-4 sm:py-10">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-card sm:p-8">
+        <div
+          className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-card sm:p-8"
+          style={REGISTER_THEME_STYLE}
+        >
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-primary">
             <MailCheck className="h-6 w-6" aria-hidden="true" />
           </span>
@@ -393,7 +406,7 @@ export default function RegisterPage() {
         </Link>
 
         <div className="relative max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white">
             Rejoindre Mozice
           </p>
           <h2 className="mt-4 text-balance font-heading text-3xl font-extrabold leading-tight text-white md:text-4xl">
@@ -408,7 +421,7 @@ export default function RegisterPage() {
                   <p className="text-sm font-semibold text-white">
                     {index === 0 ? `Essai gratuit de ${trialDays} jour${trialDays > 1 ? 's' : ''}` : benefit.title}
                   </p>
-                  <p className="mt-0.5 text-pretty text-xs leading-relaxed text-white/60">
+                  <p className="mt-0.5 text-pretty text-xs leading-relaxed text-white">
                     {benefit.description}
                   </p>
                 </div>
@@ -417,7 +430,7 @@ export default function RegisterPage() {
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/50">
+        <p className="relative text-xs text-white">
           Hôtels · Appartements · Restaurants · Location de voitures
         </p>
       </aside>
@@ -429,7 +442,10 @@ export default function RegisterPage() {
             <SiteLogo size="auth" />
           </Link>
 
-          <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-6 md:p-7">
+          <section
+            className="rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:p-6 md:p-7"
+            style={REGISTER_THEME_STYLE}
+          >
             {trialDays > 0 ? (
               <div className="mb-3 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-[11px] font-semibold text-primary md:hidden">
                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -462,9 +478,10 @@ export default function RegisterPage() {
                       className="min-h-11"
                       disabled={submitting}
                       aria-invalid={Boolean(errors.firstName)}
+                      aria-describedby={errors.firstName ? 'reg-firstName-error' : undefined}
                       required
                     />
-                    <FieldError message={errors.firstName} />
+                    <FieldError id="reg-firstName-error" message={errors.firstName} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="reg-lastName">Nom</Label>
@@ -477,9 +494,10 @@ export default function RegisterPage() {
                       className="min-h-11"
                       disabled={submitting}
                       aria-invalid={Boolean(errors.lastName)}
+                      aria-describedby={errors.lastName ? 'reg-lastName-error' : undefined}
                       required
                     />
-                    <FieldError message={errors.lastName} />
+                    <FieldError id="reg-lastName-error" message={errors.lastName} />
                   </div>
                 </div>
 
@@ -494,19 +512,24 @@ export default function RegisterPage() {
                     className="min-h-11"
                     disabled={submitting}
                     aria-invalid={Boolean(errors.username)}
-                    aria-describedby="reg-username-hint"
+                    aria-describedby={errors.username ? 'reg-username-hint reg-username-error' : 'reg-username-hint'}
                     required
                   />
                   <p id="reg-username-hint" className="text-xs leading-relaxed text-muted-foreground">
                     3 à 20 caractères : lettres, chiffres et tiret bas (_) uniquement.
                   </p>
-                  <FieldError message={errors.username} />
+                  <FieldError id="reg-username-error" message={errors.username} />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="reg-city">Ville</Label>
                   <Select value={form.city} onValueChange={(value) => update('city', value)} disabled={citiesLoading || submitting}>
-                    <SelectTrigger id="reg-city" className="min-h-11" aria-invalid={Boolean(errors.city)}>
+                    <SelectTrigger
+                      id="reg-city"
+                      className="min-h-11"
+                      aria-invalid={Boolean(errors.city)}
+                      aria-describedby={errors.city ? 'reg-city-error' : undefined}
+                    >
                       <SelectValue placeholder={citiesLoading ? 'Chargement des villes…' : 'Sélectionnez votre ville'} />
                     </SelectTrigger>
                     <SelectContent>
@@ -517,7 +540,7 @@ export default function RegisterPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError message={errors.city} />
+                  <FieldError id="reg-city-error" message={errors.city} />
                 </div>
 
                 <div className="space-y-2">
@@ -529,13 +552,14 @@ export default function RegisterPage() {
                     autoComplete="tel"
                     placeholder="+242 06 000 00 00"
                     value={form.phone}
-                    onChange={(event) => update('phone', event.target.value)}
-                    className="min-h-11"
-                    disabled={submitting}
-                    aria-invalid={Boolean(errors.phone)}
-                    required
-                  />
-                  <FieldError message={errors.phone} />
+                      onChange={(event) => update('phone', event.target.value)}
+                      className="min-h-11"
+                      disabled={submitting}
+                      aria-invalid={Boolean(errors.phone)}
+                      aria-describedby={errors.phone ? 'reg-phone-error' : undefined}
+                      required
+                    />
+                  <FieldError id="reg-phone-error" message={errors.phone} />
                 </div>
 
                 <div className="space-y-2">
@@ -547,13 +571,14 @@ export default function RegisterPage() {
                     autoComplete="email"
                     placeholder="vous@etablissement.com"
                     value={form.email}
-                    onChange={(event) => update('email', event.target.value)}
-                    className="min-h-11"
-                    disabled={submitting}
-                    aria-invalid={Boolean(errors.email)}
-                    required
-                  />
-                  <FieldError message={errors.email} />
+                      onChange={(event) => update('email', event.target.value)}
+                      className="min-h-11"
+                      disabled={submitting}
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? 'reg-email-error' : undefined}
+                      required
+                    />
+                  <FieldError id="reg-email-error" message={errors.email} />
                 </div>
               </>
             ) : null}
@@ -567,6 +592,8 @@ export default function RegisterPage() {
                     onValueChange={(value) => update('accountType', value as AccountType)}
                     className="grid grid-cols-2 gap-2"
                     disabled={submitting}
+                    aria-invalid={Boolean(errors.accountType)}
+                    aria-describedby={errors.accountType ? 'reg-accountType-error' : undefined}
                   >
                     {ACCOUNT_TYPES.map((type) => {
                       const Icon = TYPE_ICONS[type.value];
@@ -589,7 +616,7 @@ export default function RegisterPage() {
                       );
                     })}
                   </RadioGroup>
-                  <FieldError message={errors.accountType} />
+                  <FieldError id="reg-accountType-error" message={errors.accountType} />
                 </fieldset>
 
                 <div className="space-y-2">
@@ -604,7 +631,7 @@ export default function RegisterPage() {
                     className="min-h-11"
                     disabled={submitting}
                     aria-invalid={Boolean(errors.password)}
-                    aria-describedby="reg-password-rules"
+                    aria-describedby={errors.password ? 'reg-password-rules reg-password-error' : 'reg-password-rules'}
                     required
                   />
                   <ul id="reg-password-rules" className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1">
@@ -625,7 +652,7 @@ export default function RegisterPage() {
                       </li>
                     ))}
                   </ul>
-                  <FieldError message={errors.password} />
+                  <FieldError id="reg-password-error" message={errors.password} />
                 </div>
 
                 <div className="space-y-2">
@@ -640,9 +667,10 @@ export default function RegisterPage() {
                     className="min-h-11"
                     disabled={submitting}
                     aria-invalid={Boolean(errors.confirmPassword)}
+                    aria-describedby={errors.confirmPassword ? 'reg-confirmPassword-error' : undefined}
                     required
                   />
-                  <FieldError message={errors.confirmPassword} />
+                  <FieldError id="reg-confirmPassword-error" message={errors.confirmPassword} />
                 </div>
               </>
             ) : null}
@@ -656,7 +684,12 @@ export default function RegisterPage() {
                     onValueChange={(value) => update('secretQuestion', value)}
                     disabled={submitting}
                   >
-                    <SelectTrigger id="reg-secretQuestion" className="min-h-11" aria-invalid={Boolean(errors.secretQuestion)}>
+                    <SelectTrigger
+                      id="reg-secretQuestion"
+                      className="min-h-11"
+                      aria-invalid={Boolean(errors.secretQuestion)}
+                      aria-describedby={errors.secretQuestion ? 'reg-secretQuestion-error' : undefined}
+                    >
                       <SelectValue placeholder="Choisissez une question" />
                     </SelectTrigger>
                     <SelectContent>
@@ -667,7 +700,7 @@ export default function RegisterPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError message={errors.secretQuestion} />
+                  <FieldError id="reg-secretQuestion-error" message={errors.secretQuestion} />
                 </div>
 
                 <div className="space-y-2">
@@ -681,12 +714,13 @@ export default function RegisterPage() {
                     className="min-h-11"
                     disabled={submitting}
                     aria-invalid={Boolean(errors.secretAnswer)}
+                    aria-describedby={errors.secretAnswer ? 'reg-secretAnswer-help reg-secretAnswer-error' : 'reg-secretAnswer-help'}
                     required
                   />
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p id="reg-secretAnswer-help" className="text-xs leading-relaxed text-muted-foreground">
                     Elle sera demandée par le support pour vérifier votre identité.
                   </p>
-                  <FieldError message={errors.secretAnswer} />
+                  <FieldError id="reg-secretAnswer-error" message={errors.secretAnswer} />
                 </div>
 
                 <div className="space-y-2">
@@ -700,12 +734,13 @@ export default function RegisterPage() {
                     className="min-h-11"
                     disabled={submitting}
                     aria-invalid={Boolean(errors.secretPhrase)}
+                    aria-describedby={errors.secretPhrase ? 'reg-secretPhrase-help reg-secretPhrase-error' : 'reg-secretPhrase-help'}
                     required
                   />
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p id="reg-secretPhrase-help" className="text-xs leading-relaxed text-muted-foreground">
                     6 caractères minimum. Ne la partagez avec personne.
                   </p>
-                  <FieldError message={errors.secretPhrase} />
+                  <FieldError id="reg-secretPhrase-error" message={errors.secretPhrase} />
                 </div>
 
                 <div className="space-y-3 rounded-lg border border-border bg-muted p-3">
@@ -716,6 +751,8 @@ export default function RegisterPage() {
                       onCheckedChange={(checked) => update('acceptTerms', checked === true)}
                       disabled={submitting}
                       className="mt-0.5"
+                      aria-invalid={Boolean(errors.acceptTerms)}
+                      aria-describedby={errors.acceptTerms ? 'reg-terms-error' : undefined}
                     />
                     <div className="min-w-0 space-y-1">
                       <Label htmlFor="reg-terms" className="text-sm font-normal leading-snug">
@@ -723,11 +760,11 @@ export default function RegisterPage() {
                       </Label>
                       <Link
                         to="/legal"
-                        className="block text-xs font-medium text-primary underline-offset-4 hover:underline"
+                        className="block text-xs font-medium text-primary underline underline-offset-4"
                       >
                         Lire les conditions générales
                       </Link>
-                      <FieldError message={errors.acceptTerms} />
+                      <FieldError id="reg-terms-error" message={errors.acceptTerms} />
                     </div>
                   </div>
 
@@ -738,6 +775,8 @@ export default function RegisterPage() {
                       onCheckedChange={(checked) => update('acceptPrivacy', checked === true)}
                       disabled={submitting}
                       className="mt-0.5"
+                      aria-invalid={Boolean(errors.acceptPrivacy)}
+                      aria-describedby={errors.acceptPrivacy ? 'reg-privacy-error' : undefined}
                     />
                     <div className="min-w-0 space-y-1">
                       <Label htmlFor="reg-privacy" className="text-sm font-normal leading-snug">
@@ -745,11 +784,11 @@ export default function RegisterPage() {
                       </Label>
                       <Link
                         to="/legal#privacy"
-                        className="block text-xs font-medium text-primary underline-offset-4 hover:underline"
+                        className="block text-xs font-medium text-primary underline underline-offset-4"
                       >
                         Lire la politique de confidentialité
                       </Link>
-                      <FieldError message={errors.acceptPrivacy} />
+                      <FieldError id="reg-privacy-error" message={errors.acceptPrivacy} />
                     </div>
                   </div>
                 </div>
@@ -802,7 +841,7 @@ export default function RegisterPage() {
 
             <p className="mt-5 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm text-muted-foreground">
               <span>Déjà inscrit ?</span>
-              <Link to="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+              <Link to="/login" className="font-semibold text-primary underline underline-offset-4">
                 Se connecter
               </Link>
             </p>

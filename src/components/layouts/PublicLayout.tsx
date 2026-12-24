@@ -74,7 +74,7 @@ export function PublicLayout() {
             <SiteLogo size="header" />
           </Link>
 
-          <nav className="ml-4 hidden flex-1 items-center gap-1 md:flex">
+          <nav className="ml-4 hidden flex-1 items-center gap-1 xl:flex">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.path}
@@ -112,7 +112,7 @@ export function PublicLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={toggle} aria-label="Changer de thème" className="hidden md:inline-flex">
+            <Button variant="ghost" size="icon" onClick={toggle} aria-label="Changer de thème" className="hidden xl:inline-flex">
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
 
@@ -154,10 +154,10 @@ export function PublicLayout() {
               </DropdownMenu>
             ) : (
               <>
-                <Button variant="ghost" asChild className="hidden md:inline-flex">
+                <Button variant="ghost" asChild className="hidden xl:inline-flex">
                   <Link to="/login">Connexion</Link>
                 </Button>
-                <Button asChild className="hidden md:inline-flex">
+                <Button asChild className="hidden xl:inline-flex">
                   <Link to="/register">Inscription professionnelle</Link>
                 </Button>
               </>
@@ -165,7 +165,7 @@ export function PublicLayout() {
 
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Ouvrir le menu">
+                <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Ouvrir le menu">
                   {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </Button>
               </SheetTrigger>
