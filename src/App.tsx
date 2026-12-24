@@ -37,6 +37,7 @@ import ProSettingsPage from '@/pages/pro/ProSettingsPage';
 import ProStatsPage from '@/pages/pro/ProStatsPage';
 import ProSubscriptionPage from '@/pages/pro/ProSubscriptionPage';
 import FavoritesPage from '@/pages/public/FavoritesPage';
+import BusinessProfilePage from '@/pages/public/BusinessProfilePage';
 import HomePage from '@/pages/public/HomePage';
 import LegalPage from '@/pages/public/LegalPage';
 import ListingDetailPage from '@/pages/public/ListingDetailPage';
@@ -60,6 +61,7 @@ const App: React.FC = () => {
               <Route path="/cars" element={<SearchPage category="car_rental" />} />
               <Route path="/nearby" element={<NearbyPage />} />
               <Route path="/favorites" element={<FavoritesPage />} />
+              <Route path="/business/:id" element={<BusinessProfilePage />} />
               <Route path="/listing/:id" element={<ListingDetailPage />} />
               <Route path="/legal" element={<LegalPage />} />
             </Route>

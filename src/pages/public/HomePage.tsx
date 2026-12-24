@@ -15,7 +15,7 @@ import {
   TrendingUp,
   UtensilsCrossed,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SoftIcon, type SoftIconTone } from '@/components/common/SoftIcon';

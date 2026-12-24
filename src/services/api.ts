@@ -215,6 +215,30 @@ export async function fetchListingDetail(id: string): Promise<ListingDetail | nu
   };
 }
 
+export async function fetchPublicBusinessProfile(id: string) {
+  const { data: business, error: businessError } = await supabase
+    .from('businesses')
+    .select('id, name, description, account_type, city, district, street, address, phone, whatsapp, latitude, longitude, maps_url, opening_hours, logo_url, banner_url, is_verified, created_at')
+    .eq('id', id)
+    .maybeSingle();
+  if (businessError) throw businessError;
+  if (!business) return null;
+
+  const { data: listings, error: listingError } = await supabase
+    .from('listings')
+    .select(CARD_COLUMNS)
+    .eq('business_id', id)
+    .eq('status', 'published')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (listingError) throw listingError;
+
+  return {
+    business,
+    listings: (listings ?? []).map((row) => toCard(row as unknown as RawCard)),
+  };
+}
+
 export async function trackListingEvent(listingId: string, eventType: ListingEventType): Promise<void> {
   const { error } = await supabase.rpc('track_listing_event', { p_listing_id: listingId, p_event_type: eventType });
   if (error) console.error('track_listing_event failed', error.message);
@@ -227,28 +251,15 @@ export async function createReview(input: {
   rating: number;
   comment: string;
 }): Promise<{ published: boolean }> {
-  let autoPublish = true;
-  try {
-    const { data } = await supabase
-      .from('platform_settings')
-      .select('value')
-      .eq('key', 'reviews_auto_publish')
-      .maybeSingle();
-    if (data && typeof data.value === 'boolean') autoPublish = data.value;
-  } catch {
-    /* publication immédiate par défaut */
-  }
-
-  const { error } = await supabase.from('reviews').insert({
-    listing_id: input.listingId,
-    author_id: input.authorId,
-    author_name: input.authorName.trim(),
-    rating: input.rating,
-    comment: input.comment.trim() || null,
-    is_approved: autoPublish,
+  const { data, error } = await supabase.rpc('submit_review', {
+    p_listing_id: input.listingId,
+    p_author_name: input.authorName.trim(),
+    p_rating: input.rating,
+    p_comment: input.comment.trim(),
+    p_author_id: input.authorId,
   });
   if (error) throw error;
-  return { published: autoPublish };
+  return { published: data === true };
 }
 
 export async function fetchListingReviews(listingId: string): Promise<Review[]> {
@@ -1251,9 +1262,11 @@ export async function trackVideoShare(videoId: string): Promise<number> {
 /* ------------------------------------------------------------------ */
 
 export async function fetchTrialSettings(): Promise<TrialSettings> {
-  const settings = await fetchPlatformSettings();
-  const rawEnabled = settings.trial_enabled;
-  const rawDays = settings.trial_days;
+  const { data, error } = await supabase.rpc('get_public_trial_settings');
+  if (error) throw error;
+  const settings = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  const rawEnabled = settings.enabled;
+  const rawDays = settings.days;
   const enabled = rawEnabled === undefined ? true : rawEnabled === true || rawEnabled === 'true';
   const days = Number(rawDays ?? 7);
   return { enabled, days: Number.isFinite(days) ? days : 7 };

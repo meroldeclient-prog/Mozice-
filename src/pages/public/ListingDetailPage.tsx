@@ -5,7 +5,6 @@ import {
   BedDouble,
   Calendar,
   Car,
-  ChevronLeft,
   ChevronRight,
   Clock,
   Eye,

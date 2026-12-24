@@ -13,14 +13,7 @@
 import {
     BigPlayButton,
     ControlBar,
-    CurrentTimeDisplay,
-    DurationDisplay,
-    FullscreenToggle,
     Player,
-    PlayToggle,
-    ProgressControl,
-    TimeDivider,
-    VolumeMenuButton
 } from 'video-react';
 import 'video-react/dist/video-react.css';
 import './video.css';
@@ -62,18 +55,9 @@ export default function Video({
                 aspectRatio={aspectRatio}
             >
                 <ControlBar
-                    disableDefaultControls
                     autoHide
                     disableCompletely={!controls}
-                >
-                    <PlayToggle key="play-toggle" />
-                    <VolumeMenuButton key="volume-menu-button" vertical />
-                    <CurrentTimeDisplay key="current-time-display" />
-                    <TimeDivider key="time-divider" />
-                    <DurationDisplay key="duration-display" />
-                    <ProgressControl key="progress-control" />
-                    <FullscreenToggle key="fullscreen-toggle" />
-                </ControlBar>
+                />
                 <BigPlayButton position="center" />
             </Player>
         </div>

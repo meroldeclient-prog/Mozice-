@@ -1445,6 +1445,20 @@ export type Database = {
         }[]
       }
       listing_is_public: { Args: { lid: string }; Returns: boolean }
+      get_public_trial_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      submit_review: {
+        Args: {
+          p_author_id: string | null
+          p_author_name: string
+          p_comment: string
+          p_listing_id: string
+          p_rating: number
+        }
+        Returns: boolean
+      }
       refresh_subscription_statuses: {
         Args: Record<PropertyKey, never>
         Returns: number

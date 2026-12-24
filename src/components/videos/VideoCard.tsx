@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { WhatsAppIcon } from '@/components/common/WhatsAppIcon';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -225,7 +226,7 @@ export function VideoCard({ video, active, liked, onToggleLike, onOpenComments, 
                 <Share2 className="mr-2 h-4 w-4" /> Partager…
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => void openExternal('whatsapp')}>
-                <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+                <WhatsAppIcon className="mr-2 h-4 w-4" /> WhatsApp
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => void openExternal('facebook')}>
                 <Facebook className="mr-2 h-4 w-4" /> Facebook
