@@ -1,5 +1,5 @@
 import { ArrowLeft, Loader2, Pencil, Plus, Save, Trash2, UtensilsCrossed } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -39,6 +39,7 @@ import {
   updateListing,
 } from '@/services/api';
 import type { AccountType, Business, Dish, Listing } from '@/types/types';
+import { removeListingVideo, uploadListingVideo } from '@/services/videoStorage';
 
 interface FormState {
   title: string;
@@ -239,6 +240,15 @@ export default function ProListingFormPage() {
   const [districts, setDistricts] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
+  const [videoConfirmed, setVideoConfirmed] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const videoUploadBusyRef = useRef(false);
+  const originalVideoUrlRef = useRef('');
   const [notFound, setNotFound] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dishDialogOpen, setDishDialogOpen] = useState(false);
@@ -262,6 +272,7 @@ export default function ProListingFormPage() {
           return;
         }
         setForm(fromListing(listing));
+        originalVideoUrlRef.current = listing.video_url ?? '';
         const [imageRows, dishRows] = await Promise.all([
           fetchListingImages(id),
           listing.category === 'restaurant' ? fetchDishes(id) : Promise.resolve<Dish[]>([]),
@@ -278,6 +289,7 @@ export default function ProListingFormPage() {
           })),
         );
       } else {
+        originalVideoUrlRef.current = '';
         const category = biz?.account_type ?? profile?.account_type ?? 'hotel';
         setForm({
           ...EMPTY_FORM,
@@ -327,6 +339,65 @@ export default function ProListingFormPage() {
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
+
+  const selectVideo = (file: File | undefined) => {
+    if (!file) return;
+    const allowedTypes = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    const fallbackTypes: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+    const mimeType = file.type || (extension ? fallbackTypes[extension] : undefined);
+    if (!mimeType || !allowedTypes.has(mimeType)) {
+      setVideoError('Format non pris en charge. Choisissez une vidéo MP4, WebM ou MOV.');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      setVideoError('La vidéo ne peut pas dépasser 50 Mio.');
+      return;
+    }
+    setVideoError(null);
+    setVideoFile(file);
+    setVideoPreviewUrl(URL.createObjectURL(file));
+    setVideoConfirmed(false);
+  };
+
+  const uploadConfirmedVideo = useCallback(async () => {
+    if (!videoFile || !user?.id || !navigator.onLine || videoUploadBusyRef.current) return;
+    videoUploadBusyRef.current = true;
+    setVideoUploading(true);
+    setVideoError(null);
+    try {
+      const url = await uploadListingVideo(videoFile, user.id);
+      setForm((current) => ({ ...current, videoUrl: url }));
+      setVideoFile(null);
+      setVideoConfirmed(false);
+      setVideoPreviewUrl('');
+      toast.success('Vidéo envoyée et ajoutée à votre annonce.');
+    } catch (error) {
+      setVideoError((error as Error).message);
+    } finally {
+      videoUploadBusyRef.current = false;
+      setVideoUploading(false);
+    }
+  }, [videoFile, user?.id]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      if (videoConfirmed) void uploadConfirmedVideo();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [videoConfirmed, uploadConfirmedVideo]);
+
+  useEffect(() => {
+    if (!videoPreviewUrl) return;
+    return () => URL.revokeObjectURL(videoPreviewUrl);
+  }, [videoPreviewUrl]);
 
   const toggleIn = (key: 'amenities' | 'services', option: string) => {
     setForm((current) => {
@@ -493,6 +564,11 @@ export default function ProListingFormPage() {
         }
       }
 
+      if (originalVideoUrlRef.current && originalVideoUrlRef.current !== form.videoUrl) {
+        await removeListingVideo(originalVideoUrlRef.current);
+      }
+      originalVideoUrlRef.current = form.videoUrl;
+
       toast.success(form.isActive ? 'Annonce soumise à validation.' : 'Annonce enregistrée en brouillon.');
       navigate('/pro/listings');
     } catch (err) {
@@ -648,22 +724,73 @@ export default function ProListingFormPage() {
             <CardTitle className="text-base">Vidéo de présentation (facultatif)</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="listing-video">Lien de la vidéo</Label>
-              <Input
-                id="listing-video"
-                value={form.videoUrl}
-                onChange={(event) => update('videoUrl', event.target.value)}
-                placeholder="https://exemple.com/ma-video.mp4"
-                inputMode="url"
-                className="min-h-11"
-              />
-              <p className="text-[11px] text-pretty text-muted-foreground">
-                Format vertical recommandé (MP4). La vidéo apparaît sur la page de l’annonce et dans le fil vidéo de
-                l’accueil.
-              </p>
-            </div>
-            {form.videoUrl.trim() ? (
+            <p className="text-sm text-pretty text-muted-foreground">
+              Choisissez une vidéo dans la galerie de votre téléphone. Formats MP4, WebM ou MOV · 50 Mio maximum.
+              Prévisualisez-la avant de confirmer son envoi ; une connexion est nécessaire pour la synchroniser.
+            </p>
+            <input
+              ref={videoInputRef}
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+              className="hidden"
+              onChange={(event) => {
+                selectVideo(event.target.files?.[0]);
+                event.currentTarget.value = '';
+              }}
+            />
+            <Button type="button" variant="outline" onClick={() => videoInputRef.current?.click()} disabled={videoUploading}>
+              Choisir une vidéo depuis la galerie
+            </Button>
+            {videoError && <p role="alert" className="text-sm text-destructive">{videoError}</p>}
+            {videoFile && videoPreviewUrl ? (
+              <div className="space-y-3">
+                <video
+                  src={videoPreviewUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-[9/16] w-full max-w-56 rounded-md border border-border bg-black"
+                />
+                <p className="text-xs text-muted-foreground">{videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} Mio</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    disabled={videoUploading}
+                    onClick={() => {
+                      if (!videoConfirmed) {
+                        setVideoConfirmed(true);
+                        if (isOnline) void uploadConfirmedVideo();
+                        else toast.info('Vidéo conservée en attente ; son envoi reprendra dès la reconnexion.');
+                      } else if (isOnline) {
+                        void uploadConfirmedVideo();
+                      }
+                    }}
+                  >
+                    {videoUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {videoUploading
+                      ? 'Envoi…'
+                      : videoConfirmed && !isOnline
+                        ? 'En attente de réseau…'
+                        : videoConfirmed
+                          ? 'Réessayer l’envoi'
+                          : 'Confirmer la vidéo et l’envoyer'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setVideoFile(null);
+                      setVideoPreviewUrl('');
+                      setVideoConfirmed(false);
+                      setVideoError(null);
+                    }}
+                  >
+                    Annuler la sélection
+                  </Button>
+                </div>
+                {!isOnline && <p role="status" className="text-xs text-muted-foreground">Hors ligne : la vidéo attendra votre confirmation puis le retour du réseau.</p>}
+              </div>
+            ) : form.videoUrl.trim() ? (
               <div className="space-y-2">
                 <video
                   src={form.videoUrl.trim()}
@@ -672,13 +799,7 @@ export default function ProListingFormPage() {
                   preload="metadata"
                   className="aspect-[9/16] w-full max-w-56 rounded-md border border-border bg-black"
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => update('videoUrl', '')}
-                  className="gap-2"
-                >
+                <Button type="button" variant="outline" size="sm" onClick={() => update('videoUrl', '')} className="gap-2">
                   <Trash2 className="h-4 w-4" />
                   Retirer la vidéo
                 </Button>

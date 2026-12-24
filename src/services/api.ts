@@ -907,8 +907,8 @@ const toHex = (value: string) =>
   Array.from(new TextEncoder().encode(value), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 export async function uploadImage(file: File, userId: string): Promise<string> {
-  if (file.size > 1024 * 1024) {
-    throw new Error('L’image dépasse 1 Mo. Compressez-la avant l’envoi.');
+  if (file.size > 3 * 1024 * 1024) {
+    throw new Error('Cette image dépasse la limite de 3 Mo. Choisissez une image plus légère.');
   }
   const dot = file.name.lastIndexOf('.');
   const stem = dot > 0 ? file.name.slice(0, dot) : file.name;

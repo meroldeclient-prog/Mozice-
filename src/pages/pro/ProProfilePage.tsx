@@ -1,7 +1,8 @@
 import { Building2, Loader2, MapPin, Save } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ImageUploader } from '@/components/common/ImageUploader';
+import { GeolocationPicker } from '@/components/common/GeolocationPicker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,16 @@ interface FormState {
   accountType: AccountType;
   logoUrl: string;
   bannerUrl: string;
+}
+
+type DraftStatus = 'idle' | 'local' | 'offline' | 'syncing' | 'saved' | 'error';
+
+interface StoredProfileDraft {
+  form: FormState;
+  coordinatesConfirmed: boolean;
+  savedAt: number;
+  path: string;
+  stage: 'profile';
 }
 
 const EMPTY_FORM: FormState = {
@@ -77,6 +88,16 @@ export default function ProProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [coordinatesConfirmed, setCoordinatesConfirmed] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>('idle');
+  const [isDirty, setIsDirty] = useState(false);
+  const formRef = useRef(form);
+  const businessRef = useRef<Business | null>(null);
+  const coordinatesConfirmedRef = useRef(false);
+  const dirtyRef = useRef(false);
+  const versionRef = useRef(0);
+  const syncInProgressRef = useRef(false);
+  const syncDraftRef = useRef<() => void>(() => undefined);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -86,15 +107,44 @@ export default function ProProfilePage() {
       const [biz, cityRows] = await Promise.all([fetchMyBusiness(user.id), fetchCities()]);
       setCities(Array.isArray(cityRows) ? cityRows : []);
       setBusiness(biz);
-      if (biz) {
-        setForm(toForm(biz));
-      } else {
-        setForm({
+      businessRef.current = biz;
+      const serverForm = biz
+        ? toForm(biz)
+        : {
           ...EMPTY_FORM,
           accountType: profile?.account_type ?? 'hotel',
           phone: profile?.phone ?? '',
           city: profile?.city ?? '',
-        });
+        };
+      let restoredForm = serverForm;
+      let restored = false;
+      const draftKey = `mozice:pro-profile-draft:${user.id}`;
+      try {
+        const rawDraft = localStorage.getItem(draftKey);
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft) as StoredProfileDraft;
+          const serverTime = biz ? new Date(biz.updated_at).getTime() : 0;
+          if (draft.path === '/pro/profile' && draft.stage === 'profile' && draft.form && Number.isFinite(draft.savedAt) && draft.savedAt > serverTime) {
+            restoredForm = { ...serverForm, ...draft.form };
+            coordinatesConfirmedRef.current = Boolean(draft.coordinatesConfirmed);
+            setCoordinatesConfirmed(coordinatesConfirmedRef.current);
+            restored = true;
+          } else {
+            localStorage.removeItem(draftKey);
+          }
+        }
+      } catch {
+        localStorage.removeItem(draftKey);
+      }
+      formRef.current = restoredForm;
+      setForm(restoredForm);
+      dirtyRef.current = restored;
+      setIsDirty(restored);
+      if (!restored) {
+        coordinatesConfirmedRef.current = Boolean(biz?.latitude !== null && biz?.latitude !== undefined && biz?.longitude !== null && biz?.longitude !== undefined);
+        setCoordinatesConfirmed(coordinatesConfirmedRef.current);
+      } else {
+        setDraftStatus(navigator.onLine ? 'local' : 'offline');
       }
     } catch (err) {
       setError((err as Error).message);
@@ -127,57 +177,161 @@ export default function ProProfilePage() {
     };
   }, [form.city]);
 
-  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setForm((current) => ({ ...current, [key]: value }));
+  const persistLocalDraft = (next: FormState, confirmed: boolean) => {
+    if (!user) return;
+    try {
+      const draft: StoredProfileDraft = {
+        form: next,
+        coordinatesConfirmed: confirmed,
+        savedAt: Date.now(),
+        path: '/pro/profile',
+        stage: 'profile',
+      };
+      localStorage.setItem(`mozice:pro-profile-draft:${user.id}`, JSON.stringify(draft));
+      setDraftStatus(navigator.onLine ? 'local' : 'offline');
+    } catch {
+      setDraftStatus('error');
+    }
   };
+
+  const markChanged = (next: FormState, confirmed = coordinatesConfirmedRef.current) => {
+    versionRef.current += 1;
+    formRef.current = next;
+    dirtyRef.current = true;
+    setForm(next);
+    setIsDirty(true);
+    coordinatesConfirmedRef.current = confirmed;
+    setCoordinatesConfirmed(confirmed);
+    persistLocalDraft(next, confirmed);
+  };
+
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    markChanged({ ...formRef.current, [key]: value });
+  };
+
+  const updateCoordinates = (latitude: string, longitude: string, confirmed: boolean) => {
+    markChanged({ ...formRef.current, latitude, longitude }, confirmed);
+  };
+
+  const saveToServer = useCallback(async (manual = false): Promise<boolean> => {
+    if (!user) return false;
+    const snapshot = formRef.current;
+    if (!snapshot.name.trim()) {
+      setDraftStatus('local');
+      if (manual) toast.info('Le brouillon est conservé sur cet appareil. Ajoutez le nom de l’établissement pour le synchroniser.');
+      return false;
+    }
+    const hasLatitude = Boolean(snapshot.latitude.trim());
+    const hasLongitude = Boolean(snapshot.longitude.trim());
+    const latitude = hasLatitude ? Number(snapshot.latitude.replace(',', '.')) : null;
+    const longitude = hasLongitude ? Number(snapshot.longitude.replace(',', '.')) : null;
+    if (
+      hasLatitude !== hasLongitude ||
+      (hasLatitude && (!coordinatesConfirmedRef.current || !Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude! < -90 || latitude! > 90 || longitude! < -180 || longitude! > 180))
+    ) {
+      setDraftStatus('local');
+      if (manual) toast.error('Confirmez la position sur la carte avant d’enregistrer les coordonnées.');
+      return false;
+    }
+    if (!navigator.onLine) {
+      setDraftStatus('offline');
+      if (manual) toast.info('Brouillon enregistré sur cet appareil ; synchronisation dès le retour du réseau.');
+      return false;
+    }
+    if (syncInProgressRef.current) return false;
+    syncInProgressRef.current = true;
+    const savedVersion = versionRef.current;
+    if (manual) setSaving(true);
+    setDraftStatus('syncing');
+    try {
+      let currentBusiness = businessRef.current;
+      if (!currentBusiness) currentBusiness = await fetchMyBusiness(user.id);
+      if (!currentBusiness) {
+        currentBusiness = await createBusiness({
+          ownerId: user.id,
+          name: snapshot.name.trim(),
+          accountType: snapshot.accountType,
+          city: snapshot.city || undefined,
+          phone: snapshot.phone.trim() || undefined,
+        });
+        businessRef.current = currentBusiness;
+        setBusiness(currentBusiness);
+      }
+      const payload = {
+        name: snapshot.name.trim(),
+        description: snapshot.description.trim() || null,
+        address: snapshot.address.trim() || null,
+        city: snapshot.city || null,
+        district: snapshot.district || null,
+        street: snapshot.street.trim() || null,
+        phone: snapshot.phone.trim() || null,
+        whatsapp: snapshot.whatsapp.trim() || null,
+        latitude,
+        longitude,
+        opening_hours: snapshot.openingHours.trim() || null,
+        logo_url: snapshot.logoUrl || null,
+        banner_url: snapshot.bannerUrl || null,
+      };
+      await updateBusiness(currentBusiness.id, payload);
+      if (savedVersion === versionRef.current) {
+        dirtyRef.current = false;
+        setIsDirty(false);
+        try {
+          localStorage.removeItem(`mozice:pro-profile-draft:${user.id}`);
+        } catch {
+          // The server write succeeded; a storage cleanup failure must not mark it as unsaved.
+        }
+        setDraftStatus('saved');
+        try {
+          await refreshProfile();
+        } catch (refreshError) {
+          console.warn('Profile refresh after save failed', refreshError);
+        }
+        if (manual) toast.success('Profil professionnel enregistré.');
+      } else {
+        setDraftStatus('local');
+      }
+      return true;
+    } catch (err) {
+      setDraftStatus('error');
+      if (manual) toast.error(`Enregistrement impossible : ${(err as Error).message}`);
+      return false;
+    } finally {
+      syncInProgressRef.current = false;
+      if (manual) setSaving(false);
+      if (dirtyRef.current && savedVersion !== versionRef.current) {
+        window.setTimeout(() => syncDraftRef.current(), 500);
+      }
+    }
+  }, [user, refreshProfile]);
+
+  useEffect(() => {
+    syncDraftRef.current = () => { void saveToServer(); };
+  }, [saveToServer]);
+
+  useEffect(() => {
+    if (!isDirty || loading) return;
+    const timer = window.setTimeout(() => {
+      if (navigator.onLine) void saveToServer();
+      else setDraftStatus('offline');
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [form, coordinatesConfirmed, isDirty, loading, saveToServer]);
+
+  useEffect(() => {
+    const onOnline = () => syncDraftRef.current();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!user) return;
-    if (!form.name.trim()) {
+    if (!formRef.current.name.trim()) {
       setNameError('Le nom professionnel est obligatoire.');
       return;
     }
     setNameError(null);
-    setSaving(true);
-    try {
-      const payload = {
-        name: form.name.trim(),
-        description: form.description.trim() || null,
-        address: form.address.trim() || null,
-        city: form.city || null,
-        district: form.district || null,
-        street: form.street.trim() || null,
-        phone: form.phone.trim() || null,
-        whatsapp: form.whatsapp.trim() || null,
-        latitude: form.latitude.trim() ? Number(form.latitude) : null,
-        longitude: form.longitude.trim() ? Number(form.longitude) : null,
-        opening_hours: form.openingHours.trim() || null,
-        logo_url: form.logoUrl || null,
-        banner_url: form.bannerUrl || null,
-      };
-
-      if (business) {
-        await updateBusiness(business.id, payload);
-      } else {
-        const created = await createBusiness({
-          ownerId: user.id,
-          name: payload.name,
-          accountType: form.accountType,
-          city: payload.city ?? undefined,
-          phone: payload.phone ?? undefined,
-        });
-        await updateBusiness(created.id, payload);
-        setBusiness(created);
-      }
-
-      await refreshProfile();
-      toast.success('Profil professionnel enregistré.');
-    } catch (err) {
-      toast.error(`Enregistrement impossible : ${(err as Error).message}`);
-    } finally {
-      setSaving(false);
-    }
+    await saveToServer(true);
   };
 
   if (loading) {
@@ -211,6 +365,14 @@ export default function ProProfilePage() {
           </Button>
         </div>
       </div>
+      <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+        {draftStatus === 'offline' && 'Brouillon enregistré sur cet appareil ; synchronisation en attente du réseau.'}
+        {draftStatus === 'local' && 'Brouillon sauvegardé localement. Synchronisation automatique en cours…'}
+        {draftStatus === 'syncing' && 'Synchronisation du profil…'}
+        {draftStatus === 'saved' && 'Profil synchronisé.'}
+        {draftStatus === 'error' && 'Sauvegarde locale ou synchronisation indisponible. Vos modifications restent affichées ; réessayez lorsque le réseau est disponible.'}
+        {draftStatus === 'idle' && 'Vos modifications sont sauvegardées automatiquement sur cet appareil.'}
+      </p>
 
       {error && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
@@ -388,36 +550,17 @@ export default function ProProfilePage() {
               />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="pro-lat">Latitude</Label>
-                <Input
-                  id="pro-lat"
-                  type="number"
-                  step="any"
-                  inputMode="decimal"
-                  value={form.latitude}
-                  onChange={(event) => update('latitude', event.target.value)}
-                  placeholder="-4.2634"
-                />
-              </div>
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="pro-lng">Longitude</Label>
-                <Input
-                  id="pro-lng"
-                  type="number"
-                  step="any"
-                  inputMode="decimal"
-                  value={form.longitude}
-                  onChange={(event) => update('longitude', event.target.value)}
-                  placeholder="15.2429"
-                />
-              </div>
-            </div>
-            <p className="text-[11px] text-pretty text-muted-foreground">
-              Les coordonnées proviennent de Google Maps : faites un clic droit sur votre établissement, puis
-              « Copier les coordonnées » (latitude, longitude). Elles servent à afficher la carte sur vos annonces.
+            <p className="text-sm text-pretty text-muted-foreground">
+              Pour obtenir une position précise, rendez-vous dans votre établissement et autorisez l’accès à la position
+              de votre téléphone. Vérifiez le repère sur la carte, puis confirmez-le avant l’enregistrement.
             </p>
+            <GeolocationPicker
+              latitude={form.latitude}
+              longitude={form.longitude}
+              confirmed={coordinatesConfirmed}
+              query={[form.name, form.address, form.street, form.district, form.city].filter(Boolean).join(', ')}
+              onChange={updateCoordinates}
+            />
           </CardContent>
         </Card>
 
