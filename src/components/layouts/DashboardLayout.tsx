@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Building2, ChevronRight, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { SiteLogo } from '@/components/common/SiteLogo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,27 +40,20 @@ function useTheme() {
 function SidebarContent({
   navItems,
   spaceLabel,
-  spaceName,
   subtitle,
   onNavigate,
 }: {
   navItems: DashboardNavItem[];
   spaceLabel: string;
-  spaceName: string;
   subtitle?: string;
   onNavigate?: () => void;
 }) {
   const { profile, signOut } = useAuth();
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center gap-2.5 px-4 py-5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-          <Building2 className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="truncate font-heading text-sm font-extrabold leading-tight">{spaceName}</p>
-          <p className="truncate text-[11px] text-sidebar-foreground/60">{spaceLabel}</p>
-        </div>
+      <div className="flex flex-col items-start gap-2 px-4 py-4">
+        <SiteLogo size="sidebar" />
+        <p className="truncate text-[11px] text-sidebar-foreground/60">{spaceLabel}</p>
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
@@ -137,7 +131,7 @@ export function DashboardLayout({
     <div className="flex min-h-screen w-full bg-background">
       <aside className="hidden w-64 shrink-0 md:block">
         <div className="fixed inset-y-0 left-0 w-64">
-          <SidebarContent navItems={navItems} spaceLabel={spaceLabel} spaceName={spaceName} subtitle={subtitle} />
+          <SidebarContent navItems={navItems} spaceLabel={spaceLabel} subtitle={subtitle} />
         </div>
       </aside>
 
@@ -154,7 +148,6 @@ export function DashboardLayout({
               <SidebarContent
                 navItems={navItems}
                 spaceLabel={spaceLabel}
-                spaceName={spaceName}
                 subtitle={subtitle}
                 onNavigate={() => setOpen(false)}
               />

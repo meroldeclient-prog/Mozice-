@@ -1,7 +1,6 @@
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
   HelpCircle,
   KeyRound,
   Loader2,
@@ -13,6 +12,7 @@ import {
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { SiteLogo } from '@/components/common/SiteLogo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,11 +85,8 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md">
-        <Link to="/" className="mx-auto flex w-fit items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Building2 className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="font-heading text-xl font-extrabold tracking-tight">Mozice</span>
+        <Link to="/" className="mx-auto flex w-fit items-center">
+          <SiteLogo size="auth" />
         </Link>
 
         <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card md:p-8">

@@ -14,6 +14,7 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { SiteLogo } from '@/components/common/SiteLogo';
 import { SoftIcon } from '@/components/common/SoftIcon';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -387,9 +388,8 @@ export default function RegisterPage() {
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid-lines opacity-40" />
 
-        <Link to="/" className="relative inline-flex w-fit items-center gap-2.5">
-          <SoftIcon icon={Building2} tone="primary" size="md" />
-          <span className="font-heading text-xl font-extrabold tracking-tight text-white">Mozice</span>
+        <Link to="/" className="relative inline-flex w-fit items-center">
+          <SiteLogo size="auth" />
         </Link>
 
         <div className="relative max-w-md">
@@ -425,11 +425,8 @@ export default function RegisterPage() {
       {/* Form panel */}
       <main className="flex flex-1 flex-col justify-center bg-background px-4 py-10 md:px-10">
         <div className="mx-auto w-full max-w-md">
-          <Link to="/" className="mb-8 inline-flex items-center gap-2 md:hidden">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Building2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="font-heading text-lg font-extrabold tracking-tight">Mozice</span>
+          <Link to="/" className="mb-8 inline-flex items-center md:hidden">
+            <SiteLogo size="header" />
           </Link>
 
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Inscription</p>

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { SiteLogo } from '@/components/common/SiteLogo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,11 +70,8 @@ export function PublicLayout() {
     <div className="flex min-h-screen w-full flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 md:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Building2 className="h-5 w-5" />
-            </span>
-            <span className="font-heading text-lg font-extrabold tracking-tight">Mozice</span>
+          <Link to="/" className="flex shrink-0 items-center">
+            <SiteLogo size="header" />
           </Link>
 
           <nav className="ml-4 hidden flex-1 items-center gap-1 md:flex">
@@ -253,12 +251,9 @@ export function PublicLayout() {
       <footer className="mt-16 border-t border-border bg-card">
         <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 md:grid-cols-4 md:px-6">
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Building2 className="h-4 w-4" />
-              </span>
-              <span className="font-heading text-base font-extrabold">Mozice</span>
-            </div>
+            <Link to="/" className="flex w-fit items-center">
+              <SiteLogo size="footer" />
+            </Link>
             <p className="mt-3 max-w-sm text-sm text-muted-foreground">
               Hôtels, appartements, restaurants et location de voitures à portée de clic. Trouvez et réservez tout au
               même endroit.
