@@ -98,15 +98,15 @@ export default function LoginPage() {
 
         <main className="w-full rounded-[28px] border border-white/80 bg-white/95 px-5 py-8 shadow-[0_24px_64px_-32px_rgba(15,23,42,0.24)] backdrop-blur sm:px-10 sm:py-10">
           <div className="mx-auto flex w-full max-w-xl flex-col">
-            <div className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-slate-100/90 px-5 py-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-600 sm:text-sm">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-primary" />
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-slate-100/90 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-slate-600">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" />
               Espace professionnel
             </div>
 
-            <h1 className="mt-5 text-center font-heading text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="mt-5 text-center font-heading text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
               Connexion
             </h1>
-            <p className="mx-auto mt-4 max-w-lg text-center text-base leading-relaxed text-slate-500 sm:text-xl">
+            <p className="mx-auto mt-3 max-w-lg text-center text-sm leading-relaxed text-slate-500">
               Accédez à votre tableau de bord pour gérer vos annonces et vos clients.
             </p>
 
@@ -119,12 +119,12 @@ export default function LoginPage() {
               ) : null}
 
               <div className="space-y-2">
-                <Label htmlFor="login-email" className="text-base font-semibold text-slate-900 sm:text-lg">
+                <Label htmlFor="login-email" className="text-sm font-medium text-slate-900">
                   Adresse e-mail <span aria-hidden="true">*</span>
                 </Label>
                 <div className="relative">
                   <Mail
-                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                     aria-hidden="true"
                   />
                   <Input
@@ -135,7 +135,7 @@ export default function LoginPage() {
                     placeholder="vous@etablissement.com"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="h-14 min-h-14 rounded-xl border-slate-300 bg-white pl-12 pr-4 text-base shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 sm:text-lg"
+                    className="min-h-11 rounded-md border-slate-300 bg-white pl-10 pr-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                     disabled={submitting}
                     aria-invalid={Boolean(error)}
                     required
@@ -145,19 +145,19 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <Label htmlFor="login-password" className="text-base font-semibold text-slate-900 sm:text-lg">
+                  <Label htmlFor="login-password" className="text-sm font-medium text-slate-900">
                     Mot de passe
                   </Label>
                   <Link
                     to="/forgot-password"
-                    className="text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline sm:text-base"
+                    className="text-xs font-medium text-emerald-700 underline-offset-4 hover:underline"
                   >
                     Mot de passe oublié ?
                   </Link>
                 </div>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                     aria-hidden="true"
                   />
                   <Input
@@ -167,63 +167,59 @@ export default function LoginPage() {
                     placeholder="Votre mot de passe"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="h-14 min-h-14 rounded-xl border-slate-300 bg-white pl-12 pr-12 text-base shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 sm:text-lg"
+                    className="min-h-11 rounded-md border-slate-300 bg-white pl-10 pr-10 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                     disabled={submitting}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
-                    className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     aria-pressed={showPassword}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5" aria-hidden="true" />
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
                     ) : (
-                      <Eye className="h-5 w-5" aria-hidden="true" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     )}
                   </button>
                 </div>
               </div>
 
-              <Button
-                type="submit"
-                className="min-h-14 w-full rounded-xl text-lg font-semibold shadow-md shadow-primary/20 transition-transform active:scale-[0.99]"
-                disabled={submitting}
-              >
+              <Button type="submit" className="min-h-11 w-full" disabled={submitting}>
                 {submitting ? (
                   <>
-                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     Connexion…
                   </>
                 ) : (
                   <>
                     Se connecter
-                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
               </Button>
             </form>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-slate-500 sm:gap-x-7 sm:text-base">
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-500">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                 Connexion sécurisée
               </span>
-              <span className="flex items-center gap-2">
-                <Lock className="h-5 w-5 text-slate-500" aria-hidden="true" />
+              <span className="flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 Données chiffrées
               </span>
-              <span className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-slate-500" aria-hidden="true" />
+              <span className="flex items-center gap-1.5">
+                <MessageSquare className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 Support 7j/7
               </span>
             </div>
           </div>
         </main>
 
-        <p className="mt-7 text-center text-base text-slate-600 sm:text-lg">
+        <p className="mt-7 text-center text-sm text-slate-600">
           Pas encore de compte ?{' '}
           <Link to="/register" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
             Inscription professionnelle
