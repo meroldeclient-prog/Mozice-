@@ -8,27 +8,18 @@ import {
   Mail,
   MessageSquare,
   ShieldCheck,
-  TrendingUp,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SiteLogo } from '@/components/common/SiteLogo';
-import { SoftIcon } from '@/components/common/SoftIcon';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 
-const HIGHLIGHTS = [
-  { icon: TrendingUp, text: 'Statistiques de visibilité et de contacts en temps réel' },
-  { icon: MessageSquare, text: 'Messagerie client centralisée dans votre espace' },
-  { icon: ShieldCheck, text: 'Compte vérifié et données protégées' },
-];
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-const AUTH_IMAGE = 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=1400&q=80';
 
 export default function LoginPage() {
   const { signIn, user, profile, loading } = useAuth();
@@ -94,174 +85,151 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Dark ink brand panel — desktop only */}
-      <aside
-        className="hero-photo relative hidden overflow-hidden md:flex md:w-1/2 md:flex-col md:justify-between md:p-10"
-        style={{ '--hero-image': `url('${AUTH_IMAGE}')` } as React.CSSProperties}
-      >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid-lines opacity-40" />
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-emerald-50 px-4 py-10 sm:px-6 sm:py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <span className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-sky-100/50 blur-3xl" />
+        <span className="absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-emerald-100/60 blur-3xl" />
+      </div>
 
-        <Link to="/" className="relative inline-flex w-fit items-center">
-          <SiteLogo size="auth" />
+      <div className="relative z-10 flex w-full max-w-[700px] flex-col items-center">
+        <Link to="/" className="mb-10 inline-flex items-center justify-center" aria-label="Retour à l’accueil Mozice">
+          <SiteLogo size="login" />
         </Link>
 
-        <div className="relative max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
-            Espace professionnel
-          </p>
-          <h2 className="mt-4 text-balance font-heading text-3xl font-extrabold leading-tight text-white md:text-4xl">
-            Votre établissement mérite d’être trouvé.
-          </h2>
-          <p className="mt-4 text-pretty text-sm leading-relaxed text-white/70">
-            Gérez vos annonces, répondez à vos clients et suivez votre visibilité depuis un seul tableau de bord.
-          </p>
-
-          <ul className="mt-8 space-y-3.5">
-            {HIGHLIGHTS.map((item) => (
-              <li key={item.text} className="flex items-start gap-3">
-                <SoftIcon icon={item.icon} tone="primary" size="sm" className="mt-0.5" />
-                <span className="min-w-0 text-sm leading-relaxed text-white/80">{item.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-white/50">
-          Hôtels · Appartements · Restaurants · Location de voitures
-        </p>
-      </aside>
-
-      {/* Form panel */}
-      <main className="flex flex-1 flex-col justify-center bg-background px-4 py-10 md:px-10">
-        <div className="mx-auto w-full max-w-sm">
-          <Link to="/" className="mb-8 inline-flex items-center md:hidden">
-            <SiteLogo size="header" />
-          </Link>
-
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Espace professionnel</p>
-          <h1 className="mt-2 text-balance font-heading text-2xl font-extrabold tracking-tight md:text-3xl">Connexion</h1>
-          <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
-            Accédez à votre tableau de bord pour gérer vos annonces et vos clients.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
-            {error ? (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            ) : null}
-
-            <div className="space-y-2">
-              <Label htmlFor="login-email">Adresse e-mail</Label>
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  placeholder="vous@etablissement.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="min-h-11 pl-9"
-                  disabled={submitting}
-                  aria-invalid={Boolean(error)}
-                  required
-                />
-              </div>
+        <main className="w-full rounded-[28px] border border-white/80 bg-white/95 px-5 py-8 shadow-[0_24px_64px_-32px_rgba(15,23,42,0.24)] backdrop-blur sm:px-10 sm:py-10">
+          <div className="mx-auto flex w-full max-w-xl flex-col">
+            <div className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-slate-100/90 px-5 py-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-600 sm:text-sm">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-primary" />
+              Espace professionnel
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="login-password">Mot de passe</Label>
-                <Link
-                  to="/forgot-password"
-                  className="shrink-0 text-xs font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Mot de passe oublié ?
-                </Link>
+            <h1 className="mt-5 text-center font-heading text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Connexion
+            </h1>
+            <p className="mx-auto mt-4 max-w-lg text-center text-base leading-relaxed text-slate-500 sm:text-xl">
+              Accédez à votre tableau de bord pour gérer vos annonces et vos clients.
+            </p>
+
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+              {error ? (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              ) : null}
+
+              <div className="space-y-2">
+                <Label htmlFor="login-email" className="text-base font-semibold text-slate-900 sm:text-lg">
+                  Adresse e-mail <span aria-hidden="true">*</span>
+                </Label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    placeholder="vous@etablissement.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className="h-14 min-h-14 rounded-xl border-slate-300 bg-white pl-12 pr-4 text-base shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 sm:text-lg"
+                    disabled={submitting}
+                    aria-invalid={Boolean(error)}
+                    required
+                  />
+                </div>
               </div>
-              <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="Votre mot de passe"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="min-h-11 pl-9 pr-12"
-                  disabled={submitting}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <Label htmlFor="login-password" className="text-base font-semibold text-slate-900 sm:text-lg">
+                    Mot de passe
+                  </Label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline sm:text-base"
+                  >
+                    Mot de passe oublié ?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Votre mot de passe"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="h-14 min-h-14 rounded-xl border-slate-300 bg-white pl-12 pr-12 text-base shadow-sm placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 sm:text-lg"
+                    disabled={submitting}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
+
+              <Button
+                type="submit"
+                className="min-h-14 w-full rounded-xl text-lg font-semibold shadow-md shadow-primary/20 transition-transform active:scale-[0.99]"
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    Connexion…
+                  </>
+                ) : (
+                  <>
+                    Se connecter
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-slate-500 sm:gap-x-7 sm:text-base">
+              <span className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+                Connexion sécurisée
+              </span>
+              <span className="flex items-center gap-2">
+                <Lock className="h-5 w-5 text-slate-500" aria-hidden="true" />
+                Données chiffrées
+              </span>
+              <span className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-slate-500" aria-hidden="true" />
+                Support 7j/7
+              </span>
             </div>
-
-            <Button type="submit" className="min-h-11 w-full" disabled={submitting}>
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Connexion…
-                </>
-              ) : (
-                <>
-                  Se connecter
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </>
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              Connexion sécurisée
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-primary" />
-              Données chiffrées
-            </span>
-            <span className="flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5 text-primary" />
-              Support 7j/7
-            </span>
           </div>
+        </main>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Pas encore de compte ?{' '}
-            <Link to="/register" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Inscription professionnelle
-            </Link>
-          </p>
-
-          <p className="mt-8 text-center text-xs text-muted-foreground">
-            <Link to="/" className="underline-offset-4 hover:text-foreground hover:underline">
-              Retour au site public
-            </Link>
-          </p>
-        </div>
-      </main>
+        <p className="mt-7 text-center text-base text-slate-600 sm:text-lg">
+          Pas encore de compte ?{' '}
+          <Link to="/register" className="font-bold text-emerald-700 underline-offset-4 hover:underline">
+            Inscription professionnelle
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
